@@ -1,0 +1,31 @@
+cmake_minimum_required(VERSION 3.20)
+
+project(forge-c LANGUAGES C)
+
+set(CMAKE_C_STANDARD 17)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+add_executable(${PROJECT_NAME}
+    src/main.c
+    src/vector.c
+    src/compiler.c
+    src/lexer.c
+    src/tokens.c
+    src/types.c
+    src/compile-utils.c
+    src/block-parser.c
+    src/stb_ds.c
+)
+
+target_include_directories(${PROJECT_NAME} PRIVATE include)
+
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(${PROJECT_NAME} PRIVATE
+        -Wall
+        -Wextra
+        -Wpedantic
+    )
+endif()

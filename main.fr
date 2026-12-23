@@ -1,0 +1,7 @@
+{
+
+} factorial [i32 -> i32] let
+
+{
+    "Hello World" println
+} main [] let
