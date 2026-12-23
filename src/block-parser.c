@@ -8,10 +8,10 @@
 #include <string.h>
 #include "stdbool.h"
 
-BlockParser block_parser_new(const Token* tokens, int size){
+BlockParser block_parser_new(const Token* tokens){
     return (BlockParser){
         tokens,
-        size,
+        arrlen(tokens),
         0
     };
 }
@@ -24,9 +24,9 @@ void block_parser_parse(BlockParser* p, Program* out){
     *out = (Program){0};
     sh_new_arena(out->funcs);
     int i = 0;
-    while(i < p->count && p->tokens[i].tokType != TOKEN_END){
+    while(i < p->count && p->tokens[i].tokType != TOKEN_EOF_){
         if(p->tokens[i].tokType != TOKEN_LBLOCK){
-            compileError(p->tokens[i].line, "Expected block declaration at top level");
+            compile_error(p->tokens[i].line, "Expected block declaration at top level");
             return;
         }
         Token* body = NULL;
@@ -41,11 +41,11 @@ void block_parser_parse(BlockParser* p, Program* out){
             i++;
         }
         if(i >= p->count){
-            compileError(blockLine, "Unclosed block");
+            compile_error(blockLine, "Unclosed block");
         }
         i++; // skip }
         if (i >= p->count || p->tokens[i].tokType != TOKEN_IDENT) {
-            compileError(blockLine, "Expected block name after %s", tokenToStr(TOKEN_RBLOCK));
+            compile_error(blockLine, "Expected block name after %s", tokenToStr(TOKEN_RBLOCK));
         }
 
         int len = p->tokens[i].len;
@@ -58,7 +58,7 @@ void block_parser_parse(BlockParser* p, Program* out){
         i++; // skip name
 
         if (i >= p->count || p->tokens[i].tokType != TOKEN_LSQUARE){
-            compileError(nameLine, "Expected '[' after block name '%s'", name);
+            compile_error(nameLine, "Expected '[' after block name '%s'", name);
         }
         i++; //skip [
 
@@ -84,44 +84,50 @@ void block_parser_parse(BlockParser* p, Program* out){
                     arrput(sig.inputs, type);
                 }
             }else{
-                compileError(nameLine, "Undefined token in block signature of '%s'", name);
+                compile_error(nameLine, "Undefined token in block signature of '%s'", name);
             }
             i++;
         }
 
         if(!closed){
-            compileError(nameLine, "Unclosed block signature of '%s'", name);
+            compile_error(nameLine, "Unclosed block signature of '%s'", name);
         }
         if (i >= p->count || p->tokens[i].tokType != TOKEN_LET){
-            compileError(nameLine, "Expected 'let' after block '%s'", name);
+            compile_error(nameLine, "Expected 'let' after block '%s'", name);
         }
         i++; //skip let
 
         if(shgeti(out->funcs, name) != -1){
-            compileError(nameLine, "Duplicate block '%s'", name);
+            compile_error(nameLine, "Duplicate block '%s'", name);
         }
         if(strcmp(name, "main") == 0){
             if((arrlen(sig.inputs) != 0)){
-                compileError(nameLine, "Main block must not to have inputs");
+                compile_error(nameLine, "Main block must not to have inputs");
             }
             if((arrlen(sig.outputs) > 1)){
-                compileError(nameLine, "Main block must return only 1 param");
+                compile_error(nameLine, "Main block must return only 1 param");
             }
             if((arrlen(sig.outputs) == 1) && sig.outputs[0] != I32){
-                compileError(nameLine, "Main block must to return i32 value");
+                compile_error(nameLine, "Main block must to return i32 value");
             }
         }
         char* cName = name;
 
         BlockContext ctx = (BlockContext){sig, cName};
-        BlockDeclaration decl = (BlockDeclaration){name, sig, body, blockLine, blockLine};
+        BlockDeclaration decl = (BlockDeclaration){name, sig, body, arrlen(body), blockLine};
         shput(out->funcs, name, ctx);
         arrput(out->blocks, decl);
     }
 }
 void program_free(Program* program){
-    for (ptrdiff_t i = 0; i < arrlen(program->blocks); i++)
-        free(program->blocks[i].name);
+    for (ptrdiff_t i = 0; i < arrlen(program->blocks); i++){
+        BlockDeclaration* d = &program->blocks[i];
+        Token* tokens = (Token*)d->body;
+        arrfree(tokens);
+        arrfree(d->sig.inputs);
+        arrfree(d->sig.outputs);
+        free(d->name);
+    }
     arrfree(program->blocks);
     shfree(program->funcs);
     *program = (Program){0};

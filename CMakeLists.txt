@@ -17,6 +17,7 @@ add_executable(${PROJECT_NAME}
     src/types.c
     src/compile-utils.c
     src/block-parser.c
+    src/code-output.c
     src/stb_ds.c
 )
 

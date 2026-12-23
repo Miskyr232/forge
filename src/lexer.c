@@ -133,7 +133,7 @@ Token* tokenize(char *buf) {
         }else{
             const Punct* p = match_punct(buf + i);
             if(!p)
-                compileError(line, "Unknown character '%c'", c);
+                compile_error(line, "Unknown character '%c'", c);
             int len = strlen(p->text);
             Token t = {p->type, NoneValueToken, buf + i, len, line, col, NUL, false};
             arrput(tokens, t);

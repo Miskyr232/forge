@@ -3,7 +3,7 @@
 #include <stdarg.h>
 #include <stdlib.h>
 
-void compileError(int line, const char* fmt, ...){
+void compile_error(int line, const char* fmt, ...){
     fprintf(stderr, "Error [line %d]: ", line);
 
     va_list args;

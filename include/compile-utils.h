@@ -7,6 +7,6 @@
 #define PRINTF_LIKE(fmt_idx, arg_idx)
 #endif
 
-void compileError(int line, const char* fmt, ...) PRINTF_LIKE(2, 3);
+void compile_error(int line, const char* fmt, ...) PRINTF_LIKE(2, 3);
 
 #endif

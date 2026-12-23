@@ -1,3 +1,5 @@
+#pragma once
+
 #define TYPE_LIST \
     X(NUL,      "nul",    ""       ,     "",     -1)  \
     X(I8,       "i8",    "int8_t",     "%d",   0)  \
